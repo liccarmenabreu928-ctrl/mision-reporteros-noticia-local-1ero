@@ -1,0 +1,1483 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Misión Reportero: La Noticia Local (Multi-PC y Consolidación)</title>
+<style>
+  :root {
+    --primary: #1b6b50;
+    --primary-dark: #124a37;
+    --teacher: #1e3a8a;
+    --teacher-dark: #172554;
+    --accent: #e67e22;
+    --bg: #f0f7f4;
+    --card: #ffffff;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --success: #16a34a;
+    --error: #dc2626;
+    --border: #d1e3dc;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding: 16px;
+  }
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    background: var(--card);
+    border-radius: 16px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  header {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: white;
+    padding: 20px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  header.teacher-mode {
+    background: linear-gradient(135deg, var(--teacher), var(--teacher-dark));
+  }
+  header h1 { font-size: 1.45rem; margin-bottom: 4px; }
+  header p { font-size: 0.9rem; opacity: 0.9; }
+  .btn-teacher-toggle {
+    background: rgba(255,255,255,0.18);
+    border: 1px solid rgba(255,255,255,0.4);
+    color: white;
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.85rem;
+    transition: background 0.2s;
+  }
+  .btn-teacher-toggle:hover { background: rgba(255,255,255,0.28); }
+  .hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #e4f1ec;
+    padding: 12px 24px;
+    border-bottom: 1px solid var(--border);
+    font-weight: 600;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .badge {
+    background: var(--primary);
+    color: white;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.9rem;
+  }
+  .badge-locked {
+    background: #b91c1c;
+    color: white;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+  }
+  .progress-bar { width: 100%; height: 8px; background: #d1e3dc; }
+  .progress-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.4s ease; }
+  .content { padding: 24px; }
+  .news-box {
+    background: #fdfbf7;
+    border: 2px solid #e5dec9;
+    border-left: 6px solid var(--primary);
+    border-radius: 8px;
+    padding: 18px;
+    margin-bottom: 20px;
+  }
+  .news-header { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); font-weight: 700; margin-bottom: 4px; }
+  .news-title { font-size: 1.15rem; font-weight: 800; color: #111827; margin-bottom: 4px; }
+  .news-date { font-size: 0.85rem; font-style: italic; color: var(--muted); margin-bottom: 10px; }
+  .news-box p { margin-bottom: 10px; font-size: 0.95rem; }
+  .news-box p:last-child { margin-bottom: 0; }
+  .toggle-news {
+    background: #eef6f3;
+    border: 1px solid var(--primary);
+    color: var(--primary);
+    padding: 6px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.85rem;
+    margin-bottom: 16px;
+    display: inline-block;
+  }
+  .level-title { font-size: 1.25rem; color: var(--primary-dark); margin-bottom: 6px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .level-desc { color: var(--muted); font-size: 0.95rem; margin-bottom: 18px; }
+  .question-card {
+    background: #f9fbfb;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .question-card h3 { font-size: 1rem; margin-bottom: 12px; color: #1f2937; }
+  .options { display: flex; flex-direction: column; gap: 8px; }
+  .opt-btn {
+    text-align: left;
+    padding: 12px 16px;
+    background: white;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 0.95rem;
+    transition: all 0.2s;
+  }
+  .opt-btn:hover:not(:disabled) { border-color: var(--primary); background: #f0f9f5; }
+  .opt-btn.correct { border-color: var(--success); background: #dcfce7; color: #14532d; font-weight: 600; }
+  .opt-btn.wrong { border-color: var(--error); background: #fee2e2; color: #7f1d1d; }
+  .feedback { margin-top: 10px; font-size: 0.9rem; font-weight: 600; display: none; }
+  .feedback.show { display: block; }
+  input[type="text"], input[type="password"], textarea, select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.95rem;
+    margin-top: 6px;
+    margin-bottom: 12px;
+  }
+  input:focus, textarea:focus, select:focus { outline: none; border-color: var(--primary); }
+  .btn-primary {
+    background: var(--primary);
+    color: white;
+    border: none;
+    padding: 11px 22px;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+  .btn-primary:disabled { background: #9ca3af; cursor: not-allowed; }
+  .btn-teacher {
+    background: var(--teacher);
+    color: white;
+    border: none;
+    padding: 9px 16px;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-teacher:hover { background: var(--teacher-dark); }
+  .btn-excel {
+    background: #15803d;
+    color: white;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-excel:hover { background: #166534; }
+  .btn-sync {
+    background: #b45309;
+    color: white;
+    border: none;
+    padding: 9px 16px;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-sync:hover { background: #92400e; }
+  .btn-danger {
+    background: #dc2626;
+    color: white;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .screen { display: none; }
+  .screen.active { display: block; }
+  .grid-3 { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; }
+  @media (max-width: 680px) { .grid-3 { grid-template-columns: 1fr; } }
+  .rubric-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+    font-size: 0.88rem;
+  }
+  .rubric-table th, .rubric-table td {
+    border: 1px solid var(--border);
+    padding: 9px 10px;
+    text-align: left;
+  }
+  .rubric-table th { background: #e4f1ec; color: var(--primary-dark); }
+  .teacher-table th { background: #dbeafe; color: var(--teacher-dark); }
+  .summary-box {
+    background: #f9fbfb;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    margin-top: 16px;
+    white-space: pre-wrap;
+    font-size: 0.9rem;
+  }
+  .alert-lock {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-left: 5px solid #dc2626;
+    color: #991b1b;
+    padding: 14px 16px;
+    border-radius: 8px;
+    margin-bottom: 18px;
+    font-size: 0.92rem;
+  }
+  .multi-pc-box {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-left: 5px solid #d97706;
+    padding: 14px 16px;
+    border-radius: 8px;
+    margin-bottom: 18px;
+    font-size: 0.9rem;
+    color: #78350f;
+  }
+  .teacher-toolbar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    padding: 12px;
+    border-radius: 10px;
+    margin-bottom: 16px;
+  }
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 999;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    background: white;
+    border-radius: 14px;
+    max-width: 740px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 24px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header id="main-header">
+    <div>
+      <h1>📰 Misión Reportero: La Noticia Local</h1>
+      <p>Práctica de Recuperación • Lengua Española (1.º de Secundaria)</p>
+    </div>
+    <button class="btn-teacher-toggle" id="btn-mode-switch" onclick="openTeacherLogin()">🔐 Espacio Docente</button>
+  </header>
+
+  <div class="hud" id="student-hud">
+    <div>👤 <span id="hud-name">Reportero/a</span></div>
+    <div>🏆 Puntos: <span id="hud-score">0</span> / 50 pts</div>
+    <div class="badge" id="hud-level">Inicio</div>
+  </div>
+  <div class="progress-bar" id="progress-container"><div class="progress-fill" id="progress-fill"></div></div>
+
+  <div class="content">
+    <!-- PANTALLA 0: INICIO -->
+    <div id="screen-0" class="screen active">
+      <h2 class="level-title">¡Bienvenido/a a la Sala de Redacción!</h2>
+      <p class="level-desc">Completa los 6 retos interactivos basados en la evaluación de <strong>La Noticia Local</strong> (50 puntos). <strong>Aviso:</strong> Solo tienes un intento; al finalizar, tu calificación quedará bloqueada y se descargará tu comprobante para el docente.</p>
+      
+      <div class="grid-3">
+        <div>
+          <label><strong>Nombre Completo del Estudiante:</strong></label>
+          <input type="text" id="student-name" placeholder="Nombre y apellido">
+        </div>
+        <div>
+          <label><strong>Sección / Curso:</strong></label>
+          <input type="text" id="student-section" placeholder="Ej. 1.º A">
+        </div>
+        <div>
+          <label><strong>N.º de PC / Laptop:</strong></label>
+          <input type="text" id="student-pc" placeholder="Ej. PC-01">
+        </div>
+      </div>
+
+      <div class="news-box">
+        <div class="news-header">EL DIARIO COMUNITARIO • SECCIÓN LOCAL • EDICIÓN ESCOLAR</div>
+        <div class="news-title">Estudiantes y vecinos transforman un solar baldío en un huerto escolar y parque ecológico</div>
+        <div class="news-date">La Romana, 28 de noviembre de 2026.</div>
+        <p>Con el objetivo de rescatar espacios abandonados y fomentar el cuidado ambiental, estudiantes de secundaria junto a la junta de vecinos del sector Villa Verde inauguraron este sábado un huerto comunitario y parque ecológico en un terreno que antes funcionaba como vertedero improvisado.</p>
+        <p>Durante tres fines de semana, más de sesenta jóvenes, padres y docentes limpiaron el área, construyeron bancos con neumáticos reciclados y sembraron hortalizas como tomates, ajíes y lechugas. Los alimentos cosechados serán destinados al comedor escolar del centro educativo y a familias de escasos recursos del barrio.</p>
+        <p>Sin embargo, los organizadores advirtieron que algunos residentes aún arrojan fundas de basura en las esquinas cercanas durante la noche, por lo que solicitaron al ayuntamiento instalar zafacones y mejorar el alumbrado público de la zona.</p>
+      </div>
+
+      <button class="btn-primary" onclick="startGame()">🚀 Comenzar Evaluación (Intento Único)</button>
+    </div>
+
+    <!-- PANTALLA 1: PARTE I (10 pts) -->
+    <div id="screen-1" class="screen">
+      <button class="toggle-news" onclick="toggleNews('news-1')">📖 Ver / Ocultar Noticia</button>
+      <div id="news-1" class="news-box" style="display:none;"></div>
+
+      <h2 class="level-title">Nivel 1: Estructura y Preguntas Clave (6W) <span class="badge">10 pts</span></h2>
+      <p class="level-desc">Competencia Comunicativa • Selecciona la respuesta correcta en cada desafío.</p>
+
+      <div id="quiz-level-1"></div>
+      <button class="btn-primary" id="next-1" onclick="goToLevel(2)" disabled>Continuar al Nivel 2 ➡️</button>
+    </div>
+
+    <!-- PANTALLA 2: PARTE II (10 pts) -->
+    <div id="screen-2" class="screen">
+      <button class="toggle-news" onclick="toggleNews('news-2')">📖 Ver / Ocultar Noticia</button>
+      <div id="news-2" class="news-box" style="display:none;"></div>
+
+      <h2 class="level-title">Nivel 2: Análisis Crítico (Causas y Consecuencias) <span class="badge">10 pts</span></h2>
+      <p class="level-desc">Pensamiento Lógico, Creativo y Crítico • Analiza los hechos de la noticia.</p>
+
+      <div id="quiz-level-2"></div>
+
+      <div class="question-card">
+        <h3>3. Tu valoración crítica (4 pts): ¿Por qué es importante que los jóvenes participen en mejoras de su barrio?</h3>
+        <textarea id="critical-opinion" rows="3" placeholder="Escribe tu reflexión en al menos 2-3 líneas..."></textarea>
+      </div>
+
+      <button class="btn-primary" id="next-2" onclick="finishLevel2()">Guardar y Continuar al Nivel 3 ➡️</button>
+    </div>
+
+    <!-- PANTALLA 3: PARTE III (10 pts) -->
+    <div id="screen-3" class="screen">
+      <h2 class="level-title">Nivel 3: Estudio de Caso Comunitario <span class="badge">10 pts</span></h2>
+      <p class="level-desc">Resolución de Problemas • Algunas personas siguen lanzando basura de noche cerca del parque ecológico. ¡Diseña tu plan de acción como miembro del comité estudiantil!</p>
+
+      <div class="question-card">
+        <label><strong>Nombre de tu campaña o propuesta:</strong></label>
+        <input type="text" id="camp-name" placeholder="Ej. Brigada Verde Villa Verde Limpia">
+
+        <label><strong>Paso 1 (Sensibilización - ¿Cómo educarás a los vecinos?):</strong></label>
+        <select id="camp-step1">
+          <option value="">-- Selecciona una estrategia --</option>
+          <option value="Charlas educativas casa por casa y carteles informativos en las esquinas.">Charlas educativas casa por casa y carteles informativos en las esquinas.</option>
+          <option value="Campaña por redes sociales del sector y murales comunitarios sobre reciclaje.">Campaña por redes sociales del sector y murales comunitarios sobre reciclaje.</option>
+        </select>
+
+        <label><strong>Paso 2 (Acción directa - ¿Qué harán en el lugar?):</strong></label>
+        <select id="camp-step2">
+          <option value="">-- Selecciona una acción práctica --</option>
+          <option value="Instalar zafacones hechos con tanques reciclados y señalar horarios de recogida.">Instalar zafacones hechos con tanques reciclados y señalar horarios de recogida.</option>
+          <option value="Organizar jornadas semanales de limpieza y plantar flores alrededor del perímetro.">Organizar jornadas semanales de limpieza y plantar flores alrededor del perímetro.</option>
+        </select>
+
+        <label><strong>Paso 3 (Vigilancia / Apoyo - ¿Cómo asegurar que se mantenga?):</strong></label>
+        <select id="camp-step3">
+          <option value="">-- Selecciona una medida de seguimiento --</option>
+          <option value="Solicitar alumbrado al ayuntamiento y crear turnos de vigilancia con la junta de vecinos.">Solicitar alumbrado al ayuntamiento y crear turnos de vigilancia con la junta de vecinos.</option>
+          <option value="Formar un comité de guardianes ecológicos escolares y vecinales con reporte semanal.">Formar un comité de guardianes ecológicos escolares y vecinales con reporte semanal.</option>
+        </select>
+      </div>
+
+      <button class="btn-primary" onclick="finishLevel3()">Validar Plan y Continuar al Nivel 4 ➡️</button>
+    </div>
+
+    <!-- PANTALLA 4: PARTE IV (7.5 pts) -->
+    <div id="screen-4" class="screen">
+      <h2 class="level-title">Nivel 4: Deberes Ciudadanos y Convivencia <span class="badge">7.5 pts</span></h2>
+      <p class="level-desc">Competencia Ética y Ciudadana • Elige las 3 normas ciudadanas correctas para mantener limpia y segura la comunidad (2.5 pts c/u).</p>
+
+      <div id="quiz-level-4"></div>
+      <button class="btn-primary" id="next-4" onclick="goToLevel(5)" disabled>Continuar al Nivel 5 ➡️</button>
+    </div>
+
+    <!-- PANTALLA 5: PARTE V (7.5 pts) -->
+    <div id="screen-5" class="screen">
+      <h2 class="level-title">Nivel 5: Reflexión Personal y Compromiso <span class="badge">7.5 pts</span></h2>
+      <p class="level-desc">Desarrollo Personal y Espiritual • Los estudiantes demostraron solidaridad, trabajo en equipo y amor por la naturaleza.</p>
+
+      <div class="question-card">
+        <h3>¿Qué valores personales te identifican y cómo puedes ponerlos en práctica en tu escuela o familia esta semana?</h3>
+        <p style="font-size:0.85rem; color:var(--muted); margin-bottom:8px;">Escribe un párrafo reflexivo (mínimo 50 caracteres):</p>
+        <textarea id="personal-reflection" rows="4" placeholder="Me identifico con valores como la responsabilidad y la solidaridad porque... Esta semana los pondré en práctica..."></textarea>
+      </div>
+
+      <button class="btn-primary" onclick="finishLevel5()">Continuar al Reto Final (Nivel 6) ➡️</button>
+    </div>
+
+    <!-- PANTALLA 6: PARTE VI (5 pts) -->
+    <div id="screen-6" class="screen">
+      <h2 class="level-title">Nivel 6: ¡Redacta tu Propia Noticia Local! <span class="badge">5 pts</span></h2>
+      <p class="level-desc">Producción Escrita • Conviértete en reportero/a y redacta una noticia breve sobre un hecho positivo, deportivo, cultural o ambiental en tu escuela o barrio.</p>
+
+      <div class="question-card">
+        <label><strong>Titular de la noticia (llamativo y breve):</strong></label>
+        <input type="text" id="my-headline" placeholder="Ej. Estudiantes de 1.º de secundaria ganan torneo interescolar de voleibol">
+
+        <label><strong>Lugar y fecha:</strong></label>
+        <input type="text" id="my-dateline" placeholder="Ej. Santo Domingo, 4 de diciembre de 2026.">
+
+        <label><strong>Cuerpo de la noticia (Entradilla y desarrollo - responde qué, quiénes, cuándo, dónde y para qué):</strong></label>
+        <textarea id="my-body" rows="5" placeholder="Redacta aquí tu noticia breve..."></textarea>
+      </div>
+
+      <button class="btn-primary" onclick="finishGame()">🏁 Finalizar y Registrar Calificación</button>
+    </div>
+
+    <!-- PANTALLA 7: RESULTADO FINAL BLOQUEADO (SOLO LECTURA) -->
+    <div id="screen-7" class="screen">
+      <div class="alert-lock">
+        🔒 <strong>Evaluación Finalizada y Bloqueada:</strong> Tus respuestas y calificación han sido registradas en modo de solo lectura y se descargó tu archivo de entrega (<code>Entrega_...json</code>) en esta PC para que el docente lo recopile. No es posible modificar respuestas ni volver a jugar.
+      </div>
+
+      <h2 class="level-title">📊 Boleta de Resultados: <span id="final-name"></span> <span class="badge-locked">Solo Lectura</span></h2>
+      <p class="level-desc">
+        Sección: <strong id="final-section"></strong> • 
+        Equipo: <strong id="final-pc"></strong> • 
+        Fecha/Hora: <strong id="final-date"></strong> • 
+        Calificación Final: <strong style="color:var(--primary); font-size:1.25rem;" id="final-score"></strong> / 50 pts
+      </p>
+
+      <div style="margin-bottom:14px;">
+        <button class="toggle-news" style="margin-bottom:0;" onclick="reDownloadCurrentStudentPacket()">💾 Volver a descargar mi comprobante de entrega (.json)</button>
+      </div>
+
+      <table class="rubric-table">
+        <thead>
+          <tr>
+            <th>Competencia Fundamental</th>
+            <th>Parte Evaluada</th>
+            <th>Puntaje Obtenido</th>
+          </tr>
+        </thead>
+        <tbody id="rubric-body"></tbody>
+      </table>
+
+      <h3>📄 Registro de Respuestas del Estudiante (Solo Lectura)</h3>
+      <div class="summary-box" id="written-summary"></div>
+    </div>
+
+    <!-- PANTALLA 8: PANEL DEL DOCENTE -->
+    <div id="screen-8" class="screen">
+      <div style="margin-bottom:12px;">
+        <h2 class="level-title" style="color:var(--teacher-dark);">🎓 Panel de Control y Consolidación Multi-PC</h2>
+        <p class="level-desc" style="margin-bottom:0;">Reúne los archivos de entrega (<code>.json</code>) de todas las computadoras del aula en este panel para generar reportes individuales o el concentrado grupal en Excel.</p>
+      </div>
+
+      <div class="multi-pc-box">
+        💡 <strong>Cómo reunir evaluaciones de múltiples PCs al mismo tiempo:</strong><br>
+        1. Al terminar, cada PC descarga automáticamente un archivo <code>Entrega_Nombre_Seccion.json</code> en su carpeta <em>Descargas</em>.<br>
+        2. Recopila esos archivos en tu memoria USB (o carpeta compartida) y haz clic en <strong>📥 Importar Entregas de Otras PCs (.json)</strong> para unirlos todos aquí sin duplicados.
+      </div>
+
+      <div class="teacher-toolbar">
+        <button class="btn-sync" onclick="document.getElementById('import-files-input').click()">📥 Importar Entregas de Otras PCs (.json)</button>
+        <input type="file" id="import-files-input" accept=".json" multiple style="display:none;" onchange="importStudentPackets(event)">
+        <button class="btn-excel" onclick="downloadGroupExcel()">📊 Descargar Concentrado Grupal (Excel)</button>
+        <button class="btn-teacher" onclick="unlockForNextStudent()">➕ Habilitar Nuevo Estudiante en esta PC</button>
+        <button class="btn-teacher" style="background:#4338ca;" onclick="openChangePinModal()">🔑 Cambiar Clave</button>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table class="rubric-table teacher-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Estudiante</th>
+              <th>Sección</th>
+              <th>PC</th>
+              <th>Fecha</th>
+              <th>Nota Total</th>
+              <th>Acciones Individuales</th>
+            </tr>
+          </thead>
+          <tbody id="teacher-records-body"></tbody>
+        </table>
+      </div>
+
+      <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border); display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+        <button class="toggle-news" style="border-color:var(--teacher); color:var(--teacher);" onclick="exitTeacherPanel()">⬅️ Volver a Vista Estudiante</button>
+        <button class="btn-danger" onclick="clearAllRecords()">🗑️ Borrar Todos los Registros</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL LOGIN DOCENTE -->
+<div class="modal-backdrop" id="login-modal">
+  <div class="modal-box" style="max-width:420px;">
+    <h3 style="margin-bottom:8px; color:var(--teacher-dark);">🔐 Acceso Exclusivo Docente</h3>
+    <p style="font-size:0.9rem; color:var(--muted); margin-bottom:12px;">Ingresa la clave docente para importar resultados de otras computadoras, descargar Excel o habilitar este equipo.</p>
+    <label><strong>Clave de acceso:</strong> <span id="pin-hint" style="font-size:0.8rem; color:var(--muted);">(Inicial: <code>DOCENTE2026</code>)</span></label>
+    <input type="password" id="teacher-pass-input" placeholder="Escribe la clave docente" onkeydown="if(event.key==='Enter') verifyTeacherLogin()">
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:8px;">
+      <button class="toggle-news" style="margin:0;" onclick="closeTeacherLogin()">Cancelar</button>
+      <button class="btn-teacher" onclick="verifyTeacherLogin()">Ingresar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CAMBIAR CLAVE DOCENTE -->
+<div class="modal-backdrop" id="change-pin-modal">
+  <div class="modal-box" style="max-width:420px;">
+    <h3 style="margin-bottom:8px; color:var(--teacher-dark);">🔑 Cambiar Clave de Acceso Docente</h3>
+    <p style="font-size:0.9rem; color:var(--muted); margin-bottom:12px;">Establece una nueva contraseña para proteger el Espacio Docente.</p>
+    <label><strong>Nueva clave docente (mínimo 4 caracteres):</strong></label>
+    <input type="password" id="new-pin-input" placeholder="Escribe la nueva clave">
+    <label><strong>Confirmar nueva clave:</strong></label>
+    <input type="password" id="confirm-pin-input" placeholder="Repite la nueva clave" onkeydown="if(event.key==='Enter') saveNewPin()">
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:8px;">
+      <button class="toggle-news" style="margin:0;" onclick="closeChangePinModal()">Cancelar</button>
+      <button class="btn-teacher" onclick="saveNewPin()">Guardar Nueva Clave</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DETALLE DE ESTUDIANTE PARA DOCENTE -->
+<div class="modal-backdrop" id="detail-modal">
+  <div class="modal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h3 style="color:var(--teacher-dark);" id="modal-student-title">Detalle del Estudiante</h3>
+      <button class="toggle-news" style="margin:0;" onclick="closeDetailModal()">✕ Cerrar</button>
+    </div>
+    <div id="modal-student-content"></div>
+  </div>
+</div>
+
+<script>
+const DEFAULT_PIN = "DOCENTE2026";
+const STORAGE_PIN_KEY = "mision_reportero_clave_docente_v4";
+const STORAGE_RECORDS_KEY = "mision_reportero_registros_v4";
+const STORAGE_LOCK_KEY = "mision_reportero_intento_actual_v4";
+
+const newsHTML = document.querySelector('#screen-0 .news-box').innerHTML;
+document.getElementById('news-1').innerHTML = newsHTML;
+document.getElementById('news-2').innerHTML = newsHTML;
+
+let scores = { p1: 0, p2: 0, p3: 0, p4: 0, p5: 0, p6: 0 };
+let answeredL1 = 0, answeredL2 = 0, answeredL4 = 0;
+let isTeacherView = false;
+
+const questionsL1 = [
+  {
+    q: "1. ¿Cuál es el TITULAR de la noticia? (2 pts)",
+    pts: 2,
+    opts: [
+      "EL DIARIO COMUNITARIO • SECCIÓN LOCAL • EDICIÓN ESCOLAR",
+      "Estudiantes y vecinos transforman un solar baldío en un huerto escolar y parque ecológico",
+      "La Romana, 28 de noviembre de 2026."
+    ],
+    ans: 1,
+    fb: "¡Exacto! El titular resume el hecho principal de forma llamativa."
+  },
+  {
+    q: "2. ¿Qué información corresponde a la ENTRADILLA (1.º párrafo)? (2 pts)",
+    pts: 2,
+    opts: [
+      "El resumen esencial: estudiantes y junta de vecinos de Villa Verde inauguraron un huerto y parque ecológico este sábado para rescatar un vertedero.",
+      "La solicitud final al ayuntamiento para instalar zafacones y mejorar el alumbrado.",
+      "La lista exacta de hortalizas sembradas como tomates y ajíes."
+    ],
+    ans: 0,
+    fb: "¡Correcto! La entradilla condensa las preguntas clave en el primer párrafo."
+  },
+  {
+    q: "3. Según las 6W: ¿QUIÉNES participaron y DÓNDE ocurrió? (3 pts)",
+    pts: 3,
+    opts: [
+      "Solo el ayuntamiento en el parque central de Santo Domingo.",
+      "Más de sesenta estudiantes, padres, docentes y la junta de vecinos en el sector Villa Verde, La Romana.",
+      "Únicamente los profesores de Ciencias Naturales en el comedor escolar."
+    ],
+    ans: 1,
+    fb: "¡Muy bien! Participaron estudiantes, padres, docentes y vecinos en Villa Verde, La Romana."
+  },
+  {
+    q: "4. Según las 6W: ¿PARA QUÉ se realizó este proyecto? (3 pts)",
+    pts: 3,
+    opts: [
+      "Para vender neumáticos reciclados y construir viviendas.",
+      "Para rescatar espacios abandonados, fomentar el cuidado ambiental y destinar cosechas al comedor escolar y familias necesitadas.",
+      "Para cerrar las calles del barrio durante los fines de semana."
+    ],
+    ans: 1,
+    fb: "¡Excelente comprensión lectora!"
+  }
+];
+
+const questionsL2 = [
+  {
+    q: "1. Selecciona DOS beneficios directos que aporta el proyecto a la comunidad y escuela: (4 pts)",
+    pts: 4,
+    opts: [
+      "Elimina un vertedero improvisado (mejora ambiental) y aporta hortalizas frescas al comedor escolar y familias de escasos recursos.",
+      "Aumenta el tráfico vehicular y genera ingresos por cobro de entrada al parque.",
+      "Sustituye las clases regulares y reduce el horario escolar."
+    ],
+    ans: 0,
+    fb: "¡Correcto! Combina impacto ambiental positivo y apoyo alimentario."
+  },
+  {
+    q: "2. ¿Cuál es el problema o dificultad que TODAVÍA afecta al lugar según la noticia? (2 pts)",
+    pts: 2,
+    opts: [
+      "Que las plantas de tomate y lechuga no crecieron por falta de lluvia.",
+      "Que algunos residentes aún arrojan fundas de basura en las esquinas cercanas durante la noche.",
+      "Que no había suficientes neumáticos para hacer los bancos."
+    ],
+    ans: 1,
+    fb: "¡Así es! Ese es el reto comunitario que resolveremos en el Nivel 3."
+  }
+];
+
+const questionsL4 = [
+  {
+    q: "Norma ciudadana 1 (Manejo de desechos - 2.5 pts):",
+    pts: 2.5,
+    opts: [
+      "Depositar la basura únicamente en zafacones o en los horarios establecidos por el ayuntamiento.",
+      "Dejar las fundas de basura en la esquina del parque solo cuando sea de noche."
+    ],
+    ans: 0,
+    fb: "¡Correcto! Respetar los puntos y horarios de recolección evita vertederos."
+  },
+  {
+    q: "Norma ciudadana 2 (Cuidado de espacios públicos - 2.5 pts):",
+    pts: 2.5,
+    opts: [
+      "Cuidar los bancos reciclados, las plantas y las áreas verdes sin dañar el mobiliario.",
+      "Arrancar las hortalizas del huerto sin autorización de los organizadores."
+    ],
+    ans: 0,
+    fb: "¡Bien hecho! Los espacios públicos son patrimonio de todos."
+  },
+  {
+    q: "Norma ciudadana 3 (Convivencia y participación - 2.5 pts):",
+    pts: 2.5,
+    opts: [
+      "Ignorar si alguien contamina porque no es responsabilidad de los estudiantes.",
+      "Colaborar con los vecinos y reportar de manera respetuosa cualquier situación que afecte la seguridad o limpieza."
+    ],
+    ans: 1,
+    fb: "¡Exacto! La corresponsabilidad fortalece la convivencia ciudadana."
+  }
+];
+
+function getTeacherPin() {
+  return localStorage.getItem(STORAGE_PIN_KEY) || DEFAULT_PIN;
+}
+
+function getRecords() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_RECORDS_KEY)) || [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveRecord(record) {
+  const records = getRecords();
+  records.push(record);
+  localStorage.setItem(STORAGE_RECORDS_KEY, JSON.stringify(records));
+  localStorage.setItem(STORAGE_LOCK_KEY, JSON.stringify(record));
+}
+
+function getLockedAttempt() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_LOCK_KEY));
+  } catch (e) {
+    return null;
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  const locked = getLockedAttempt();
+  if (locked) {
+    renderLockedResult(locked);
+  }
+});
+
+function renderLockedResult(record) {
+  document.getElementById('hud-name').textContent = record.name;
+  document.getElementById('hud-score').textContent = record.total;
+  document.getElementById('hud-level').textContent = "Finalizado (Bloqueado)";
+  document.getElementById('progress-fill').style.width = "100%";
+
+  document.getElementById('final-name').textContent = record.name;
+  document.getElementById('final-section').textContent = record.section;
+  document.getElementById('final-pc').textContent = record.pc || "Local";
+  document.getElementById('final-date').textContent = record.timestamp;
+  document.getElementById('final-score').textContent = record.total;
+
+  const rows = [
+    ["Comunicativa (Partes I y VI)", "Comprensión + Noticia Propia", `${record.scores.p1 + record.scores.p6} / 15 pts`],
+    ["Pensamiento Lógico, Creativo y Crítico", "Parte II", `${record.scores.p2} / 10 pts`],
+    ["Resolución de Problemas", "Parte III", `${record.scores.p3} / 10 pts`],
+    ["Ética y Ciudadana", "Parte IV", `${record.scores.p4} / 7.5 pts`],
+    ["Desarrollo Personal y Espiritual", "Parte V", `${record.scores.p5} / 7.5 pts`]
+  ];
+  document.getElementById('rubric-body').innerHTML = rows.map(r =>
+    `<tr><td>${r[0]}</td><td>${r[1]}</td><td><strong>${r[2]}</strong></td></tr>`
+  ).join('');
+
+  document.getElementById('written-summary').textContent =
+`• VALORACIÓN CRÍTICA (Parte II):
+${record.responses.criticalOpinion}
+
+• PROPUESTA COMUNITARIA (Parte III): "${record.responses.campName}"
+  - Paso 1 (Sensibilización): ${record.responses.campStep1}
+  - Paso 2 (Acción directa): ${record.responses.campStep2}
+  - Paso 3 (Vigilancia/Apoyo): ${record.responses.campStep3}
+
+• REFLEXIÓN PERSONAL (Parte V):
+${record.responses.personalReflection}
+
+• NOTICIA LOCAL REDACTADA (Parte VI):
+${record.responses.headline}
+${record.responses.dateline}
+${record.responses.body}`;
+
+  goToLevel(7);
+}
+
+function downloadStudentPacket(record) {
+  const payload = {
+    app: "MisionReportero_NoticiaLocal_v4",
+    exportedAt: new Date().toISOString(),
+    record: record
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const cleanName = record.name.replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ\s]/g, "").trim().replace(/\s+/g, "_");
+  const cleanSec = record.section.replace(/[^a-zA-Z0-9]/g, "");
+  const cleanPc = (record.pc || "PC").replace(/[^a-zA-Z0-9-]/g, "");
+  a.href = url;
+  a.download = `Entrega_${cleanName}_${cleanSec}_${cleanPc}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function reDownloadCurrentStudentPacket() {
+  const locked = getLockedAttempt();
+  if (locked) downloadStudentPacket(locked);
+}
+
+function renderMCQ(containerId, questions, levelKey, onComplete) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = "";
+  questions.forEach((item, idx) => {
+    const card = document.createElement('div');
+    card.className = 'question-card';
+    card.innerHTML = `<h3>${item.q}</h3><div class="options" id="${containerId}-opts-${idx}"></div><div class="feedback" id="${containerId}-fb-${idx}"></div>`;
+    container.appendChild(card);
+
+    const optsDiv = card.querySelector('.options');
+    item.opts.forEach((optText, oIdx) => {
+      const btn = document.createElement('button');
+      btn.className = 'opt-btn';
+      btn.textContent = optText;
+      btn.onclick = () => {
+        const allBtns = optsDiv.querySelectorAll('button');
+        allBtns.forEach(b => b.disabled = true);
+        const fbDiv = document.getElementById(`${containerId}-fb-${idx}`);
+        if (oIdx === item.ans) {
+          btn.classList.add('correct');
+          scores[levelKey] += item.pts;
+          fbDiv.style.color = 'var(--success)';
+          fbDiv.textContent = "✅ " + item.fb + ` (+${item.pts} pts)`;
+        } else {
+          btn.classList.add('wrong');
+          allBtns[item.ans].classList.add('correct');
+          fbDiv.style.color = 'var(--error)';
+          fbDiv.textContent = "❌ Incorrecto. La respuesta correcta está marcada en verde. (+0 pts)";
+        }
+        fbDiv.classList.add('show');
+        updateHUD();
+        onComplete();
+      };
+      optsDiv.appendChild(btn);
+    });
+  });
+}
+
+function updateHUD() {
+  const total = Object.values(scores).reduce((a, b) => a + b, 0);
+  document.getElementById('hud-score').textContent = total;
+}
+
+function toggleNews(id) {
+  const el = document.getElementById(id);
+  el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+
+function startGame() {
+  if (getLockedAttempt()) {
+    renderLockedResult(getLockedAttempt());
+    return;
+  }
+  const name = document.getElementById('student-name').value.trim();
+  const sec = document.getElementById('student-section').value.trim();
+  if (!name || !sec) {
+    alert("Por favor escribe tu nombre completo y tu sección antes de iniciar.");
+    return;
+  }
+  document.getElementById('hud-name').textContent = name;
+  scores = { p1: 0, p2: 0, p3: 0, p4: 0, p5: 0, p6: 0 };
+  answeredL1 = 0; answeredL2 = 0; answeredL4 = 0;
+  updateHUD();
+
+  renderMCQ('quiz-level-1', questionsL1, 'p1', () => {
+    answeredL1++;
+    if (answeredL1 === questionsL1.length) document.getElementById('next-1').disabled = false;
+  });
+  renderMCQ('quiz-level-2', questionsL2, 'p2', () => {
+    answeredL2++;
+  });
+  renderMCQ('quiz-level-4', questionsL4, 'p4', () => {
+    answeredL4++;
+    if (answeredL4 === questionsL4.length) document.getElementById('next-4').disabled = false;
+  });
+  goToLevel(1);
+}
+
+function goToLevel(lvl) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(`screen-${lvl}`).classList.add('active');
+  if (lvl <= 6) {
+    document.getElementById('hud-level').textContent = `Nivel ${lvl} de 6`;
+    document.getElementById('progress-fill').style.width = `${Math.round((lvl / 7) * 100)}%`;
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function finishLevel2() {
+  if (answeredL2 < questionsL2.length) {
+    alert("Por favor responde las 2 preguntas de selección antes de continuar.");
+    return;
+  }
+  const opinion = document.getElementById('critical-opinion').value.trim();
+  if (opinion.length < 25) {
+    alert("Escribe una valoración crítica un poco más completa (mínimo 25 caracteres) para ganar tus 4 puntos.");
+    return;
+  }
+  scores.p2 += 4;
+  updateHUD();
+  goToLevel(3);
+}
+
+function finishLevel3() {
+  const name = document.getElementById('camp-name').value.trim();
+  const s1 = document.getElementById('camp-step1').value;
+  const s2 = document.getElementById('camp-step2').value;
+  const s3 = document.getElementById('camp-step3').value;
+  if (!name || !s1 || !s2 || !s3) {
+    alert("Completa el nombre de tu campaña y los 3 pasos del plan de acción para ganar los 10 puntos.");
+    return;
+  }
+  scores.p3 = 10;
+  updateHUD();
+  goToLevel(4);
+}
+
+function finishLevel5() {
+  const refl = document.getElementById('personal-reflection').value.trim();
+  if (refl.length < 50) {
+    alert("Desarrolla un poco más tu reflexión personal (mínimo 50 caracteres) para obtener los 7.5 puntos.");
+    return;
+  }
+  scores.p5 = 7.5;
+  updateHUD();
+  goToLevel(6);
+}
+
+function finishGame() {
+  if (getLockedAttempt()) {
+    renderLockedResult(getLockedAttempt());
+    return;
+  }
+  const h = document.getElementById('my-headline').value.trim();
+  const d = document.getElementById('my-dateline').value.trim();
+  const b = document.getElementById('my-body').value.trim();
+  if (!h || !d || b.length < 60) {
+    alert("Completa el titular, lugar/fecha y un cuerpo de noticia de al menos 60 caracteres para ganar los 5 puntos finales.");
+    return;
+  }
+  scores.p6 = 5;
+  updateHUD();
+
+  const total = Object.values(scores).reduce((a, b) => a + b, 0);
+  const name = document.getElementById('student-name').value.trim();
+  const sec = document.getElementById('student-section').value.trim();
+  const pc = document.getElementById('student-pc').value.trim() || "PC-Aula";
+  const now = new Date();
+  const timestamp = now.toLocaleDateString('es-DO') + ' ' + now.toLocaleTimeString('es-DO', { hour: '2-digit', minute: '2-digit' });
+
+  const record = {
+    id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    name: name,
+    section: sec,
+    pc: pc,
+    timestamp: timestamp,
+    scores: { ...scores },
+    total: total,
+    responses: {
+      criticalOpinion: document.getElementById('critical-opinion').value.trim(),
+      campName: document.getElementById('camp-name').value.trim(),
+      campStep1: document.getElementById('camp-step1').value,
+      campStep2: document.getElementById('camp-step2').value,
+      campStep3: document.getElementById('camp-step3').value,
+      personalReflection: document.getElementById('personal-reflection').value.trim(),
+      headline: h,
+      dateline: d,
+      body: b
+    }
+  };
+
+  saveRecord(record);
+  renderLockedResult(record);
+  downloadStudentPacket(record);
+}
+
+/* ================= FUNCIONES DEL ESPACIO DOCENTE ================= */
+function openTeacherLogin() {
+  if (isTeacherView) {
+    exitTeacherPanel();
+    return;
+  }
+  const hasCustomPin = Boolean(localStorage.getItem(STORAGE_PIN_KEY));
+  document.getElementById('pin-hint').style.display = hasCustomPin ? "none" : "inline";
+  document.getElementById('teacher-pass-input').value = "";
+  document.getElementById('login-modal').classList.add('open');
+  setTimeout(() => document.getElementById('teacher-pass-input').focus(), 100);
+}
+
+function closeTeacherLogin() {
+  document.getElementById('login-modal').classList.remove('open');
+}
+
+function verifyTeacherLogin() {
+  const pass = document.getElementById('teacher-pass-input').value.trim();
+  if (pass === getTeacherPin()) {
+    closeTeacherLogin();
+    enterTeacherPanel();
+  } else {
+    alert("Clave docente incorrecta.");
+  }
+}
+
+function openChangePinModal() {
+  document.getElementById('new-pin-input').value = "";
+  document.getElementById('confirm-pin-input').value = "";
+  document.getElementById('change-pin-modal').classList.add('open');
+  setTimeout(() => document.getElementById('new-pin-input').focus(), 100);
+}
+
+function closeChangePinModal() {
+  document.getElementById('change-pin-modal').classList.remove('open');
+}
+
+function saveNewPin() {
+  const p1 = document.getElementById('new-pin-input').value.trim();
+  const p2 = document.getElementById('confirm-pin-input').value.trim();
+  if (p1.length < 4) {
+    alert("La nueva clave debe tener al menos 4 caracteres.");
+    return;
+  }
+  if (p1 !== p2) {
+    alert("Las claves no coinciden. Verifica e inténtalo de nuevo.");
+    return;
+  }
+  localStorage.setItem(STORAGE_PIN_KEY, p1);
+  closeChangePinModal();
+  alert("✅ Clave docente actualizada correctamente.");
+}
+
+function enterTeacherPanel() {
+  isTeacherView = true;
+  document.getElementById('main-header').classList.add('teacher-mode');
+  document.getElementById('btn-mode-switch').textContent = "⬅️ Salir del Espacio Docente";
+  document.getElementById('student-hud').style.display = "none";
+  document.getElementById('progress-container').style.display = "none";
+  renderTeacherTable();
+  goToLevel(8);
+}
+
+function exitTeacherPanel() {
+  isTeacherView = false;
+  document.getElementById('main-header').classList.remove('teacher-mode');
+  document.getElementById('btn-mode-switch').textContent = "🔐 Espacio Docente";
+  document.getElementById('student-hud').style.display = "flex";
+  document.getElementById('progress-container').style.display = "block";
+  const locked = getLockedAttempt();
+  if (locked) {
+    renderLockedResult(locked);
+  } else {
+    goToLevel(0);
+  }
+}
+
+function importStudentPackets(event) {
+  const files = Array.from(event.target.files || []);
+  if (files.length === 0) return;
+
+  let existing = getRecords();
+  const existingIds = new Set(existing.map(r => String(r.id)));
+  let addedCount = 0;
+  let skippedCount = 0;
+  let processed = 0;
+
+  files.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const data = JSON.parse(e.target.result);
+        const rec = data.record || data;
+        if (rec && rec.name && rec.scores && typeof rec.total === "number") {
+          const recId = String(rec.id || `${rec.name}_${rec.timestamp}`);
+          if (!existingIds.has(recId)) {
+            rec.id = recId;
+            existing.push(rec);
+            existingIds.add(recId);
+            addedCount++;
+          } else {
+            skippedCount++;
+          }
+        }
+      } catch (err) {
+        console.error("Archivo inválido:", file.name, err);
+      } finally {
+        processed++;
+        if (processed === files.length) {
+          localStorage.setItem(STORAGE_RECORDS_KEY, JSON.stringify(existing));
+          renderTeacherTable();
+          event.target.value = "";
+          alert(`✅ Importación completada:
+• Nuevos estudiantes agregados: ${addedCount}
+• Registros ya existentes omitidos: ${skippedCount}`);
+        }
+      }
+    };
+    reader.readAsText(file, "UTF-8");
+  });
+}
+
+function renderTeacherTable() {
+  const records = getRecords();
+  const tbody = document.getElementById('teacher-records-body');
+  if (records.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--muted); padding:20px;">Aún no hay evaluaciones registradas. Puedes evaluar aquí o importar archivos <code>.json</code> de otras computadoras.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = records.map((rec, idx) => `
+    <tr>
+      <td>${idx + 1}</td>
+      <td><strong>${escapeHTML(rec.name)}</strong></td>
+      <td>${escapeHTML(rec.section)}</td>
+      <td>${escapeHTML(rec.pc || "Local")}</td>
+      <td>${escapeHTML(rec.timestamp)}</td>
+      <td><strong style="color:var(--primary);">${rec.total} / 50 pts</strong></td>
+      <td style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="btn-teacher" style="padding:6px 10px; font-size:0.82rem;" onclick="viewStudentDetail('${escapeAttr(rec.id)}')">👁️ Revisar</button>
+        <button class="btn-excel" onclick="downloadStudentExcel('${escapeAttr(rec.id)}')">📥 Excel Individual</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function viewStudentDetail(id) {
+  const rec = getRecords().find(r => String(r.id) === String(id));
+  if (!rec) return;
+  document.getElementById('modal-student-title').textContent = `📋 Evaluación de ${rec.name} (${rec.section}) — ${rec.total}/50 pts`;
+  document.getElementById('modal-student-content').innerHTML = `
+    <p style="font-size:0.85rem; color:var(--muted); margin-bottom:10px;">Equipo: <strong>${escapeHTML(rec.pc || "Local")}</strong> • Registrado el: ${escapeHTML(rec.timestamp)}</p>
+    <table class="rubric-table">
+      <thead><tr><th>Competencia / Parte</th><th>Puntaje</th></tr></thead>
+      <tbody>
+        <tr><td>Parte I: Lectura Comprensiva y 6W (Comunicativa)</td><td><strong>${rec.scores.p1} / 10 pts</strong></td></tr>
+        <tr><td>Parte II: Análisis Crítico (Pensamiento Lógico y Crítico)</td><td><strong>${rec.scores.p2} / 10 pts</strong></td></tr>
+        <tr><td>Parte III: Estudio de Caso Comunitario (Resolución de Problemas)</td><td><strong>${rec.scores.p3} / 10 pts</strong></td></tr>
+        <tr><td>Parte IV: Deberes Ciudadanos (Ética y Ciudadana)</td><td><strong>${rec.scores.p4} / 7.5 pts</strong></td></tr>
+        <tr><td>Parte V: Reflexión Personal (Desarrollo Personal y Espiritual)</td><td><strong>${rec.scores.p5} / 7.5 pts</strong></td></tr>
+        <tr><td>Parte VI: Redacción de Noticia Local (Producción Escrita)</td><td><strong>${rec.scores.p6} / 5 pts</strong></td></tr>
+        <tr style="background:#e4f1ec;"><td><strong>CALIFICACIÓN TOTAL</strong></td><td><strong>${rec.total} / 50 pts</strong></td></tr>
+      </tbody>
+    </table>
+    <div class="summary-box"><strong>1. Valoración Crítica (Parte II):</strong>
+${escapeHTML(rec.responses.criticalOpinion)}
+
+<strong>2. Propuesta Comunitaria (Parte III): "${escapeHTML(rec.responses.campName)}"</strong>
+- Sensibilización: ${escapeHTML(rec.responses.campStep1)}
+- Acción directa: ${escapeHTML(rec.responses.campStep2)}
+- Vigilancia/Apoyo: ${escapeHTML(rec.responses.campStep3)}
+
+<strong>3. Reflexión Personal (Parte V):</strong>
+${escapeHTML(rec.responses.personalReflection)}
+
+<strong>4. Noticia Redactada (Parte VI):</strong>
+Titular: ${escapeHTML(rec.responses.headline)}
+Lugar y fecha: ${escapeHTML(rec.responses.dateline)}
+Cuerpo: ${escapeHTML(rec.responses.body)}</div>
+    <div style="margin-top:14px; text-align:right;">
+      <button class="btn-excel" onclick="downloadStudentExcel('${escapeAttr(rec.id)}')">📥 Descargar Excel de este Estudiante</button>
+    </div>
+  `;
+  document.getElementById('detail-modal').classList.add('open');
+}
+
+function closeDetailModal() {
+  document.getElementById('detail-modal').classList.remove('open');
+}
+
+function escXML(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+function triggerExcelDownload(xmlContent, filename) {
+  const blob = new Blob([xmlContent], { type: "application/vnd.ms-excel;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function downloadStudentExcel(id) {
+  const rec = getRecords().find(r => String(r.id) === String(id));
+  if (!rec) return;
+
+  const xmlExcel = `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:o="urn:schemas-microsoft-com:office:office"
+ xmlns:x="urn:schemas-microsoft-com:office:excel"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+ <Styles>
+  <Style ss:ID="Title">
+   <Font ss:Bold="1" ss:Size="14" ss:Color="#FFFFFF"/>
+   <Interior ss:Color="#1B6B50" ss:Pattern="Solid"/>
+   <Alignment ss:Vertical="Center"/>
+  </Style>
+  <Style ss:ID="Header">
+   <Font ss:Bold="1" ss:Size="11" ss:Color="#FFFFFF"/>
+   <Interior ss:Color="#1E3A8A" ss:Pattern="Solid"/>
+   <Borders>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/>
+    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>
+   </Borders>
+  </Style>
+  <Style ss:ID="BoldLabel">
+   <Font ss:Bold="1" ss:Size="11"/>
+   <Interior ss:Color="#E4F1EC" ss:Pattern="Solid"/>
+   <Borders>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CCCCCC"/>
+    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CCCCCC"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CCCCCC"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CCCCCC"/>
+   </Borders>
+  </Style>
+  <Style ss:ID="Cell">
+   <Font ss:Size="11"/>
+   <Alignment ss:WrapText="1" ss:Vertical="Top"/>
+   <Borders>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CCCCCC"/>
+    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CCCCCC"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CCCCCC"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CCCCCC"/>
+   </Borders>
+  </Style>
+  <Style ss:ID="Total">
+   <Font ss:Bold="1" ss:Size="12" ss:Color="#124A37"/>
+   <Interior ss:Color="#DCFCE7" ss:Pattern="Solid"/>
+   <Borders>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2"/>
+    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/>
+   </Borders>
+  </Style>
+ </Styles>
+ <Worksheet ss:Name="Evaluacion_Individual">
+  <Table>
+   <Column ss:Width="260"/>
+   <Column ss:Width="140"/>
+   <Column ss:Width="140"/>
+   <Column ss:Width="420"/>
+   <Row ss:Height="28">
+    <Cell ss:MergeAcross="3" ss:StyleID="Title"><Data ss:Type="String">PRÁCTICA DE RECUPERACIÓN: LA NOTICIA LOCAL — REPORTE INDIVIDUAL</Data></Cell>
+   </Row>
+   <Row>
+    <Cell ss:StyleID="BoldLabel"><Data ss:Type="String">Nombre del Estudiante:</Data></Cell>
+    <Cell ss:StyleID="Cell"><Data ss:Type="String">${escXML(rec.name)}</Data></Cell>
+    <Cell ss:StyleID="BoldLabel"><Data ss:Type="String">Equipo / PC:</Data></Cell>
+    <Cell ss:StyleID="Cell"><Data ss:Type="String">${escXML(rec.pc || "Local")}</Data></Cell>
+   </Row>
+   <Row>
+    <Cell ss:StyleID="BoldLabel"><Data ss:Type="String">Sección / Curso:</Data></Cell>
+    <Cell ss:StyleID="Cell"><Data ss:Type="String">${escXML(rec.section)}</Data></Cell>
+    <Cell ss:StyleID="BoldLabel"><Data ss:Type="String">Fecha y Hora:</Data></Cell>
+    <Cell ss:StyleID="Cell"><Data ss:Type="String">${escXML(rec.timestamp)}</Data></Cell>
+   </Row>
+   <Row></Row>
+   <Row ss:Height="22">
+    <Cell ss:StyleID="Header"><Data ss:Type="String">Competencia Fundamental / Parte</Data></Cell>
+    <Cell ss:StyleID="Header"><Data ss:Type="String">Valor Máximo</Data></Cell>
+    <Cell ss:StyleID="Header"><Data ss:Type="String">Puntaje Obtenido</Data></Cell>
+    <Cell ss:StyleID="Header"><Data ss:Type="String">Evidencia / Respuesta del Estudiante</Data></Cell>
+   </Row>
+   <Row ss:Height="32">
+    <Cell ss:StyleID="Cell"><Data ss:Type="String">Comunicativa — Parte I (Lectura y 6W)</Data></Cell>
+    <Cell ss:StyleID="Cell"><Data ss:Type="Number">10</Data></Cell>
+    <Cell ss:StyleID="Cell"><Data ss:Type="Number">${rec.scores.p1}</Data></Cell>
+    <Cell ss:StyleID="Cell"><Data ss:Type="String">Selección múltiple calificada automáticamente.</Data></Cell>
+   </Row>
+   <Row ss:Height="65">
+    <Cell ss:StyleID="Cell"><Data ss:Type="String">Pensamiento Lógico, Creativo y Crítico — Parte II</Data></Cell>
+    <Cell ss:StyleID="Cell"><Data ss:Type="Number">10</Data></Cell>
+    <Cell ss:StyleID="Cell"><Data ss:Type="Number">${rec.scores.p2}</Data></Cell>
+    <Cell ss:StyleID="Cell"><Data ss:Type="String">Valoración crítica: ${escXML(rec.responses.criticalOpinion)}</Data></Cell>
+   </Row>
+   <Row ss:Height="80">
+    <Cell ss:StyleID="Cell"><Data ss:Type="String">Resolución de Problemas — Parte III</Data></Cell>
+    <Cell ss:StyleID="Cell"><Data ss:Type="Number">10</Data></Cell>
+    <Cell ss:StyleID="Cell"><Data ss:Type="Number">${rec.scores.p3}</Data></Cell>
+    <Cell ss:StyleID="Cell"><Data ss:Type="String">Propuesta: ${escXML(rec.responses.campName)} | Paso 1: ${escXML(rec.responses.campStep1)} | Paso 2: ${escXML(rec.responses.campStep2)} | Paso 3: ${escXML(rec.responses.campStep3)}</Data></Cell>
+   </Row>
+   <Row ss:Height="32">
+    <Cell ss:StyleID="Cell"><Data ss:Type="String">Ética y Ciudadana — Parte IV</Data></Cell>
+    <Cell ss:StyleID="Cell"><Data ss:Type="Number">7.5</Data></Cell>
+    <Cell ss:StyleID="Cell"><Data ss:Type="Number">${rec.scores.p4}</Data></Cell>
+    <Cell ss:StyleID="Cell"><Data ss:Type="String">Deberes ciudadanos y normas de convivencia validados.</Data></Cell>
+   </Row>
+   <Row ss:Height="65">
+    <Cell ss:StyleID="Cell"><Data ss:Type="String">Desarrollo Personal y Espiritual — Parte V</Data></Cell>
+    <Cell ss:StyleID="Cell"><Data ss:Type="Number">7.5</Data></Cell>
+    <Cell ss:StyleID="Cell"><Data ss:Type="Number">${rec.scores.p5}</Data></Cell>
+    <Cell ss:StyleID="Cell"><Data ss:Type="String">Reflexión personal: ${escXML(rec.responses.personalReflection)}</Data></Cell>
+   </Row>
+   <Row ss:Height="95">
+    <Cell ss:StyleID="Cell"><Data ss:Type="String">Comunicativa — Parte VI (Noticia Local Propia)</Data></Cell>
+    <Cell ss:StyleID="Cell"><Data ss:Type="Number">5</Data></Cell>
+    <Cell ss:StyleID="Cell"><Data ss:Type="Number">${rec.scores.p6}</Data></Cell>
+    <Cell ss:StyleID="Cell"><Data ss:Type="String">Titular: ${escXML(rec.responses.headline)} | Lugar/Fecha: ${escXML(rec.responses.dateline)} | Cuerpo: ${escXML(rec.responses.body)}</Data></Cell>
+   </Row>
+   <Row ss:Height="24">
+    <Cell ss:StyleID="Total"><Data ss:Type="String">CALIFICACIÓN TOTAL</Data></Cell>
+    <Cell ss:StyleID="Total"><Data ss:Type="Number">50</Data></Cell>
+    <Cell ss:StyleID="Total"><Data ss:Type="Number">${rec.total}</Data></Cell>
+    <Cell ss:StyleID="Total"><Data ss:Type="String">${rec.total >= 35 ? "APROBADO / LOGRADO" : "EN PROCESO DE RECUPERACIÓN"}</Data></Cell>
+   </Row>
+  </Table>
+ </Worksheet>
+</Workbook>`;
+
+  const cleanName = rec.name.replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ\s]/g, "").trim().replace(/\s+/g, "_");
+  const cleanSec = rec.section.replace(/[^a-zA-Z0-9]/g, "");
+  triggerExcelDownload(xmlExcel, `Resultado_${cleanName}_${cleanSec}.xls`);
+}
+
+function downloadGroupExcel() {
+  const records = getRecords();
+  if (records.length === 0) {
+    alert("No hay registros de estudiantes para exportar en el concentrado grupal.");
+    return;
+  }
+
+  const rowsXML = records.map((rec, idx) => `
+   <Row ss:Height="22">
+    <Cell ss:StyleID="CellCenter"><Data ss:Type="Number">${idx + 1}</Data></Cell>
+    <Cell ss:StyleID="Cell"><Data ss:Type="String">${escXML(rec.name)}</Data></Cell>
+    <Cell ss:StyleID="CellCenter"><Data ss:Type="String">${escXML(rec.section)}</Data></Cell>
+    <Cell ss:StyleID="CellCenter"><Data ss:Type="String">${escXML(rec.pc || "Local")}</Data></Cell>
+    <Cell ss:StyleID="CellCenter"><Data ss:Type="String">${escXML(rec.timestamp)}</Data></Cell>
+    <Cell ss:StyleID="CellCenter"><Data ss:Type="Number">${rec.scores.p1}</Data></Cell>
+    <Cell ss:StyleID="CellCenter"><Data ss:Type="Number">${rec.scores.p2}</Data></Cell>
+    <Cell ss:StyleID="CellCenter"><Data ss:Type="Number">${rec.scores.p3}</Data></Cell>
+    <Cell ss:StyleID="CellCenter"><Data ss:Type="Number">${rec.scores.p4}</Data></Cell>
+    <Cell ss:StyleID="CellCenter"><Data ss:Type="Number">${rec.scores.p5}</Data></Cell>
+    <Cell ss:StyleID="CellCenter"><Data ss:Type="Number">${rec.scores.p6}</Data></Cell>
+    <Cell ss:StyleID="TotalCell"><Data ss:Type="Number">${rec.total}</Data></Cell>
+    <Cell ss:StyleID="CellCenter"><Data ss:Type="String">${rec.total >= 35 ? "LOGRADO" : "EN PROCESO"}</Data></Cell>
+   </Row>`).join('');
+
+  const avgTotal = (records.reduce((sum, r) => sum + r.total, 0) / records.length).toFixed(1);
+
+  const xmlGroupExcel = `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:o="urn:schemas-microsoft-com:office:office"
+ xmlns:x="urn:schemas-microsoft-com:office:excel"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+ <Styles>
+  <Style ss:ID="Title">
+   <Font ss:Bold="1" ss:Size="14" ss:Color="#FFFFFF"/>
+   <Interior ss:Color="#1E3A8A" ss:Pattern="Solid"/>
+   <Alignment ss:Vertical="Center"/>
+  </Style>
+  <Style ss:ID="Header">
+   <Font ss:Bold="1" ss:Size="10" ss:Color="#FFFFFF"/>
+   <Interior ss:Color="#1B6B50" ss:Pattern="Solid"/>
+   <Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/>
+   <Borders>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/>
+    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>
+   </Borders>
+  </Style>
+  <Style ss:ID="Cell">
+   <Font ss:Size="10"/>
+   <Alignment ss:Vertical="Center"/>
+   <Borders>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CCCCCC"/>
+    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CCCCCC"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CCCCCC"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CCCCCC"/>
+   </Borders>
+  </Style>
+  <Style ss:ID="CellCenter">
+   <Font ss:Size="10"/>
+   <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
+   <Borders>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CCCCCC"/>
+    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CCCCCC"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CCCCCC"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CCCCCC"/>
+   </Borders>
+  </Style>
+  <Style ss:ID="TotalCell">
+   <Font ss:Bold="1" ss:Size="11" ss:Color="#124A37"/>
+   <Interior ss:Color="#DCFCE7" ss:Pattern="Solid"/>
+   <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
+   <Borders>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CCCCCC"/>
+    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CCCCCC"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CCCCCC"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CCCCCC"/>
+   </Borders>
+  </Style>
+ </Styles>
+ <Worksheet ss:Name="Concentrado_Grupal">
+  <Table>
+   <Column ss:Width="35"/>
+   <Column ss:Width="200"/>
+   <Column ss:Width="80"/>
+   <Column ss:Width="80"/>
+   <Column ss:Width="120"/>
+   <Column ss:Width="75"/>
+   <Column ss:Width="75"/>
+   <Column ss:Width="75"/>
+   <Column ss:Width="75"/>
+   <Column ss:Width="75"/>
+   <Column ss:Width="75"/>
+   <Column ss:Width="90"/>
+   <Column ss:Width="110"/>
+   <Row ss:Height="28">
+    <Cell ss:MergeAcross="12" ss:StyleID="Title"><Data ss:Type="String">CONCENTRADO GRUPAL — EVALUACIÓN: LA NOTICIA LOCAL (1.º DE SECUNDARIA)</Data></Cell>
+   </Row>
+   <Row ss:Height="30">
+    <Cell ss:StyleID="Header"><Data ss:Type="String">#</Data></Cell>
+    <Cell ss:StyleID="Header"><Data ss:Type="String">Nombre del Estudiante</Data></Cell>
+    <Cell ss:StyleID="Header"><Data ss:Type="String">Sección</Data></Cell>
+    <Cell ss:StyleID="Header"><Data ss:Type="String">Equipo / PC</Data></Cell>
+    <Cell ss:StyleID="Header"><Data ss:Type="String">Fecha y Hora</Data></Cell>
+    <Cell ss:StyleID="Header"><Data ss:Type="String">Parte I (10 pts)</Data></Cell>
+    <Cell ss:StyleID="Header"><Data ss:Type="String">Parte II (10 pts)</Data></Cell>
+    <Cell ss:StyleID="Header"><Data ss:Type="String">Parte III (10 pts)</Data></Cell>
+    <Cell ss:StyleID="Header"><Data ss:Type="String">Parte IV (7.5 pts)</Data></Cell>
+    <Cell ss:StyleID="Header"><Data ss:Type="String">Parte V (7.5 pts)</Data></Cell>
+    <Cell ss:StyleID="Header"><Data ss:Type="String">Parte VI (5 pts)</Data></Cell>
+    <Cell ss:StyleID="Header"><Data ss:Type="String">Total (50 pts)</Data></Cell>
+    <Cell ss:StyleID="Header"><Data ss:Type="String">Estado</Data></Cell>
+   </Row>
+   ${rowsXML}
+   <Row></Row>
+   <Row ss:Height="24">
+    <Cell ss:MergeAcross="10" ss:StyleID="Header"><Data ss:Type="String">PROMEDIO GENERAL DEL GRUPO (${records.length} estudiantes evaluados)</Data></Cell>
+    <Cell ss:StyleID="TotalCell"><Data ss:Type="Number">${avgTotal}</Data></Cell>
+    <Cell ss:StyleID="CellCenter"><Data ss:Type="String">Sobre 50 pts</Data></Cell>
+   </Row>
+  </Table>
+ </Worksheet>
+</Workbook>`;
+
+  const dateStr = new Date().toISOString().slice(0, 10);
+  triggerExcelDownload(xmlGroupExcel, `Concentrado_Grupal_Noticia_Local_${dateStr}.xls`);
+}
+
+function unlockForNextStudent() {
+  if (confirm("¿Deseas desbloquear esta computadora para que un nuevo estudiante realice su evaluación? (Los resultados anteriores seguirán guardados en el historial docente).")) {
+    localStorage.removeItem(STORAGE_LOCK_KEY);
+    document.getElementById('student-name').value = "";
+    document.getElementById('student-section').value = "";
+    document.getElementById('critical-opinion').value = "";
+    document.getElementById('camp-name').value = "";
+    document.getElementById('camp-step1').value = "";
+    document.getElementById('camp-step2').value = "";
+    document.getElementById('camp-step3').value = "";
+    document.getElementById('personal-reflection').value = "";
+    document.getElementById('my-headline').value = "";
+    document.getElementById('my-dateline').value = "";
+    document.getElementById('my-body').value = "";
+    scores = { p1: 0, p2: 0, p3: 0, p4: 0, p5: 0, p6: 0 };
+    updateHUD();
+    document.getElementById('hud-name').textContent = "Reportero/a";
+    document.getElementById('hud-level').textContent = "Inicio";
+    document.getElementById('progress-fill').style.width = "0%";
+    exitTeacherPanel();
+  }
+}
+
+function clearAllRecords() {
+  if (confirm("⚠️ ¿Estás seguro de borrar TODOS los registros de estudiantes guardados en este navegador? Esta acción no se puede deshacer.")) {
+    localStorage.removeItem(STORAGE_RECORDS_KEY);
+    localStorage.removeItem(STORAGE_LOCK_KEY);
+    renderTeacherTable();
+  }
+}
+
+function escapeHTML(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function escapeAttr(str) {
+  return String(str || "").replace(/'/g, "\'");
+}
+</script>
+</body>
+</html>
